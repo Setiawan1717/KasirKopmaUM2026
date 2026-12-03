@@ -23,6 +23,12 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         
+        /* Tampilan HP: cegah iOS zoom otomatis saat fokus ke input kecil */
+        @media (max-width: 1023px) {
+            input.text-sm, input.text-xs, select.text-sm, select.text-xs { font-size: 16px; }
+        }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
         /* Fallback Print Browser (Jika QZ Tray mati) */
         @media print {
             @page { margin: 0; }
@@ -34,43 +40,47 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 h-screen overflow-hidden text-slate-800 font-sans flex">
-    <div id="app" v-cloak class="flex w-full h-screen overflow-hidden">
+<body class="bg-slate-100 h-[100dvh] overflow-hidden text-slate-800 font-sans flex">
+    <div id="app" v-cloak class="flex w-full h-[100dvh] overflow-hidden">
+
+        <!-- Latar gelap saat menu dibuka di HP -->
+        <div v-if="menuHp" @click="menuHp = false" class="fixed inset-0 bg-slate-900/60 z-30 lg:hidden no-print"></div>
 
         <!-- ========================================== -->
         <!-- SIDEBAR (MENU KIRI) -->
         <!-- ========================================== -->
-        <aside class="w-64 bg-[#1e293b] text-white flex flex-col no-print shadow-xl z-20 flex-shrink-0 h-screen">
+        <aside class="w-64 max-w-[80vw] bg-[#1e293b] text-white flex flex-col no-print shadow-xl z-40 flex-shrink-0 h-full fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 lg:z-20" :class="menuHp ? 'translate-x-0' : '-translate-x-full'">
             <div class="p-5 flex items-center space-x-3 border-b border-slate-700 flex-shrink-0">
                 <img src="LogoKopmaHitamPutih.png" alt="Logo Kopma" class="h-8 w-8 object-contain bg-white rounded p-1">
-                <h1 class="text-xl font-bold tracking-wider">Kasir Kopma</h1>
+                <h1 class="text-xl font-bold tracking-wider flex-1">Kasir Kopma</h1>
+                <button @click="menuHp = false" class="lg:hidden text-slate-400 hover:text-white w-8 h-8 rounded-full flex items-center justify-center" title="Tutup menu"><i class="fas fa-times"></i></button>
             </div>
 
             <div class="p-4 flex-1 overflow-y-auto">
                 <p class="text-xs text-slate-400 font-semibold mb-4 tracking-widest">MENU UTAMA</p>
                 <ul class="space-y-2">
                     <li>
-                        <button @click="page = 'pos'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'pos' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
+                        <button @click="page = 'pos'; menuHp = false" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'pos' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
                             <i class="fas fa-cash-register w-5 text-center"></i><span class="font-medium">Transaksi Kasir</span>
                         </button>
                     </li>
                     <li v-if="role === 'admin'">
-                        <button @click="page = 'produk'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'produk' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
+                        <button @click="page = 'produk'; menuHp = false" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'produk' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
                             <i class="fas fa-box w-5 text-center"></i><span class="font-medium">Master Produk</span>
                         </button>
                     </li>
                     <li v-if="role === 'admin'">
-                        <button @click="page = 'barang_masuk'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'barang_masuk' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
+                        <button @click="page = 'barang_masuk'; menuHp = false" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'barang_masuk' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
                             <i class="fas fa-truck-loading w-5 text-center"></i><span class="font-medium">Barang Masuk</span>
                         </button>
                     </li>
                     <li v-if="role === 'admin'">
-                        <button @click="page = 'riwayat'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'riwayat' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
+                        <button @click="page = 'riwayat'; menuHp = false" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'riwayat' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
                             <i class="fas fa-history w-5 text-center"></i><span class="font-medium">Riwayat Transaksi</span>
                         </button>
                     </li>
                     <li v-if="role === 'admin'">
-                        <button @click="page = 'laporan'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'laporan' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
+                        <button @click="page = 'laporan'; menuHp = false" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors" :class="page === 'laporan' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-700 hover:text-white'">
                             <i class="fas fa-chart-pie w-5 text-center"></i><span class="font-medium">Laporan Keuangan</span>
                         </button>
                     </li>
@@ -95,23 +105,25 @@
         <!-- ========================================== -->
         <!-- MAIN CONTENT -->
         <!-- ========================================== -->
-        <main class="flex-1 flex flex-col h-screen overflow-hidden no-print bg-slate-50 relative">
+        <main class="flex-1 min-w-0 flex flex-col h-full overflow-hidden no-print bg-slate-50 relative">
             <!-- Status sambungan & antrean transaksi offline -->
-            <div v-if="role && (!online || antrean.length || gagalKirim.length)" class="fixed bottom-4 right-4 z-40 flex flex-col gap-2 items-end">
+            <div v-if="role && (!online || antrean.length || gagalKirim.length)" class="fixed right-3 lg:right-4 z-40 flex flex-col gap-2 items-end" :class="page === 'pos' && posTab === 'produk' ? 'bottom-24 lg:bottom-4' : 'bottom-4'">
                 <button v-if="gagalKirim.length" @click="lihatGagalKirim" class="bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg"><i class="fas fa-exclamation-triangle mr-1"></i>{{ gagalKirim.length }} transaksi ditolak server</button>
                 <button v-if="antrean.length" @click="kirimAntrean" class="bg-amber-500 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg" title="Ketuk untuk mencoba kirim sekarang"><i class="fas fa-cloud-upload-alt mr-1"></i>{{ antrean.length }} transaksi menunggu dikirim</button>
                 <span v-if="!online" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow"><i class="fas fa-wifi mr-1"></i>Offline: transaksi tetap tersimpan di perangkat</span>
             </div>
             
-            <header class="bg-white shadow-sm px-6 py-4 flex justify-between items-center z-10 flex-shrink-0 border-b border-slate-200 gap-4 min-h-[72px]">
+            <header class="bg-white shadow-sm px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center z-10 flex-shrink-0 border-b border-slate-200 gap-2 sm:gap-4 min-h-[60px] sm:min-h-[72px]">
+                <!-- Tombol menu (hanya di HP/tablet) -->
+                <button @click="menuHp = true" class="lg:hidden shrink-0 w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center" title="Buka menu"><i class="fas fa-bars"></i></button>
                 <!-- Kolom Search & Scan HP HANYA MUNCUL DI HALAMAN TRANSAKSI (POS) -->
-                <div v-if="page === 'pos'" class="flex items-center w-full max-w-xl gap-2">
+                <div v-if="page === 'pos'" class="flex items-center flex-1 min-w-0 max-w-xl gap-2">
                     <div class="relative flex-1">
                         <i class="fas fa-barcode absolute left-3 top-3 text-slate-400"></i>
-                        <input v-model="search" @keyup.enter="handleBarcodeScan" type="text" placeholder="Scan Barcode atau Cari nama produk..." class="w-full bg-slate-100 pl-10 pr-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition font-medium text-slate-700">
+                        <input v-model="search" @keyup.enter="handleBarcodeScan" type="text" placeholder="Scan / cari produk..." class="w-full min-w-0 bg-slate-100 pl-10 pr-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition font-medium text-slate-700">
                     </div>
                     <!-- Tombol Scan Kamera HP -->
-                    <button @click="bukaKamera('pos')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-2 font-bold shrink-0" title="Scan Barcode Pakai Kamera HP">
+                    <button @click="bukaKamera('pos')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-2 font-bold shrink-0" title="Scan Barcode Pakai Kamera HP">
                         <i class="fas fa-camera"></i>
                         <span class="hidden sm:inline text-sm">Scan HP</span>
                     </button>
@@ -119,39 +131,39 @@
                     <button @click="bukaModalInputSaldoAwalHariIni" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-2 rounded-lg shadow-sm transition flex items-center space-x-1.5 font-bold shrink-0 text-xs" title="Atur Uang Modal Kembalian di Laci Hari Ini">
                         <i class="fas fa-cash-register text-amber-600"></i>
                         <span class="hidden md:inline">Modal Laci:</span>
-                        <span>Rp {{ modalCashHariIni.toLocaleString('id-ID') }}</span>
+                        <span class="hidden sm:inline">Rp {{ modalCashHariIni.toLocaleString('id-ID') }}</span>
                     </button>
                 </div>
                 <!-- Judul Halaman selain Transaksi Kasir -->
-                <div v-else class="flex items-center space-x-2 text-slate-700 font-bold text-lg">
+                <div v-else class="flex items-center space-x-2 text-slate-700 font-bold text-base sm:text-lg flex-1 min-w-0 truncate">
                     <span v-if="page === 'produk'"><i class="fas fa-box text-blue-600 mr-2"></i>Master Produk</span>
                     <span v-else-if="page === 'barang_masuk'"><i class="fas fa-truck-loading text-emerald-600 mr-2"></i>Barang Masuk</span>
                     <span v-else-if="page === 'riwayat'"><i class="fas fa-history text-indigo-600 mr-2"></i>Riwayat Transaksi</span>
                     <span v-else-if="page === 'laporan'"><i class="fas fa-chart-pie text-emerald-600 mr-2"></i>Laporan Keuangan</span>
                 </div>
 
-                <div class="text-sm font-semibold text-slate-500 flex items-center space-x-2 shrink-0 ml-auto">
+                <div class="text-sm font-semibold text-slate-500 hidden sm:flex items-center space-x-2 shrink-0 ml-auto">
                     <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{{ role }}</span>
                     <span>KOPMA UM</span>
                 </div>
             </header>
 
-            <div class="p-4 sm:p-6 flex-1 overflow-hidden flex flex-col">
+            <div class="p-3 sm:p-6 flex-1 overflow-hidden flex flex-col">
                 
                 <!-- 1. HALAMAN TRANSAKSI KASIR -->
-                <div v-if="page === 'pos'" class="h-full flex flex-col lg:flex-row gap-6 overflow-hidden">
+                <div v-if="page === 'pos'" class="h-full flex flex-col lg:flex-row gap-4 lg:gap-6 overflow-hidden">
                     
                     <!-- KOTAK KIRI (DAFTAR PRODUK) -->
-                    <div class="w-full lg:w-2/3 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
-                        <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl flex-shrink-0">
-                            <h2 class="font-bold text-slate-700 text-lg">Daftar Produk</h2>
+                    <div class="w-full lg:w-2/3 bg-white rounded-xl shadow-sm border border-slate-200 flex-col h-full overflow-hidden relative" :class="posTab === 'keranjang' ? 'hidden lg:flex' : 'flex'">
+                        <div class="p-3 sm:p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl flex-shrink-0">
+                            <h2 class="font-bold text-slate-700 text-base sm:text-lg">Daftar Produk</h2>
                             <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-bold">{{ filteredProducts.length }} Item</span>
                         </div>
                         <!-- Area scroll mandiri untuk daftar barang -->
-                        <div class="p-6 bg-slate-50/50 flex-1 overflow-y-auto">
-                            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+                        <div class="p-3 sm:p-6 bg-slate-50/50 flex-1 overflow-y-auto" :class="cart.length ? 'pb-24 lg:pb-6' : ''">
+                            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                                 <div v-for="p in filteredProducts" :key="p.id" @click="addToCart(p)" 
-                                     class="bg-white border rounded-xl p-4 cursor-pointer hover:shadow-lg hover:border-blue-400 transition-all transform hover:-translate-y-1 flex flex-col justify-between relative overflow-hidden"
+                                     class="bg-white border rounded-xl p-3 sm:p-4 cursor-pointer active:scale-95 hover:shadow-lg hover:border-blue-400 transition-all transform hover:-translate-y-1 flex flex-col justify-between relative overflow-hidden"
                                      :class="p.stok > 0 ? 'border-slate-200' : 'border-red-200 opacity-60 grayscale'">
                                     
                                     <div v-if="p.barcode" class="absolute top-0 right-0 bg-blue-100 text-blue-600 text-[9px] font-bold px-2 py-1 rounded-bl-lg">
@@ -159,11 +171,11 @@
                                     </div>
 
                                     <div class="mt-2">
-                                        <h3 class="font-bold text-slate-800 leading-tight mb-1 truncate" :title="p.nama">{{ p.nama }}</h3>
-                                        <p class="text-xs text-slate-400 mb-3">{{ p.kategori }}</p>
+                                        <h3 class="font-bold text-slate-800 leading-tight mb-1 text-sm sm:text-base line-clamp-2 sm:truncate" :title="p.nama">{{ p.nama }}</h3>
+                                        <p class="text-xs text-slate-400 mb-2 sm:mb-3 truncate">{{ p.kategori }}</p>
                                     </div>
                                     <div>
-                                        <p class="text-blue-600 font-bold text-lg mb-1">Rp {{ p.hargaJual.toLocaleString('id-ID') }}</p>
+                                        <p class="text-blue-600 font-bold text-base sm:text-lg mb-1">Rp {{ p.hargaJual.toLocaleString('id-ID') }}</p>
                                         <div class="flex justify-between items-center text-xs mt-2 pt-2 border-t border-slate-100">
                                             <span class="text-slate-500">Stok: <span :class="p.stok < batasMin(p) ? 'text-red-500 font-bold' : ''">{{ p.stok }}</span></span>
                                             <i class="fas fa-cart-plus text-blue-500 text-lg"></i>
@@ -175,20 +187,33 @@
                                 <i class="fas fa-box-open text-4xl mb-3"></i><p>Produk tidak ditemukan</p>
                             </div>
                         </div>
+
+                        <!-- Bar keranjang melayang (khusus HP) -->
+                        <button v-if="cart.length" @click="posTab = 'keranjang'" class="lg:hidden absolute left-3 right-3 bottom-3 bg-blue-600 active:bg-blue-700 text-white rounded-xl shadow-xl px-4 py-3 flex items-center justify-between z-10">
+                            <span class="flex items-center gap-2 font-bold text-sm">
+                                <span class="bg-white text-blue-700 rounded-full min-w-[26px] h-[26px] px-1.5 flex items-center justify-center text-xs font-black">{{ jumlahItemKeranjang }}</span>
+                                Lihat Keranjang
+                            </span>
+                            <span class="font-black text-base">Rp {{ total.toLocaleString('id-ID') }} <i class="fas fa-chevron-right text-xs ml-1"></i></span>
+                        </button>
                     </div>
 
                     <!-- KOTAK KANAN (KERANJANG & PEMBAYARAN) -->
-                    <div class="w-full lg:w-1/3 flex flex-col h-full overflow-hidden">
-                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
+                    <div class="w-full lg:w-1/3 flex-col h-full overflow-hidden" :class="posTab === 'produk' ? 'hidden lg:flex' : 'flex'">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-y-auto lg:overflow-hidden">
+                            <!-- Tombol kembali ke daftar produk (khusus HP) -->
+                            <button @click="posTab = 'produk'" class="lg:hidden flex items-center gap-2 px-4 py-3 text-sm font-bold text-blue-700 bg-blue-50 border-b border-blue-100 flex-shrink-0">
+                                <i class="fas fa-arrow-left"></i> Tambah Produk Lain
+                            </button>
                             <!-- Header Total Biru (Terkunci tidak ikut scroll) -->
-                            <div class="p-6 bg-blue-600 text-white text-center shadow-inner relative z-10 flex-shrink-0">
+                            <div class="p-4 lg:p-6 bg-blue-600 text-white text-center shadow-inner relative z-10 flex-shrink-0">
                                 <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white opacity-10 rounded-full blur-xl pointer-events-none"></div>
                                 <p class="text-blue-100 text-sm font-medium mb-1 relative z-10">Total Belanja</p>
-                                <h1 class="text-4xl font-bold tracking-tight relative z-10 break-words">Rp {{ total.toLocaleString('id-ID') }}</h1>
+                                <h1 class="text-3xl lg:text-4xl font-bold tracking-tight relative z-10 break-words">Rp {{ total.toLocaleString('id-ID') }}</h1>
                             </div>
                             
                             <!-- Daftar Keranjang (Bisa di-scroll mandiri) -->
-                            <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex-1 overflow-y-auto min-h-[120px]">
+                            <div class="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex-none lg:flex-1 lg:overflow-y-auto min-h-[120px]">
                                 <div v-for="(item, index) in cart" :key="index" class="flex justify-between items-center mb-3 bg-white p-3 rounded-lg border border-slate-100 shadow-sm transition-all">
                                     <div class="flex-1 mr-2 overflow-hidden">
                                         <p class="text-sm font-bold text-slate-700 truncate" :title="item.nama">{{ item.nama }}</p>
@@ -199,7 +224,7 @@
                                         <span class="w-8 text-center text-sm font-bold">{{ item.qty }}</span>
                                         <button @click="addQty(index)" class="w-8 h-8 bg-white text-slate-600 rounded shadow-sm hover:bg-slate-200 flex items-center justify-center"><i class="fas fa-plus text-xs"></i></button>
                                     </div>
-                                    <div class="text-sm font-bold text-blue-600 w-24 text-right shrink-0">
+                                    <div class="text-sm font-bold text-blue-600 w-20 sm:w-24 text-right shrink-0">
                                         {{ (item.hargaJual * item.qty).toLocaleString('id-ID') }}
                                     </div>
                                 </div>
@@ -209,7 +234,7 @@
                             </div>
                             
                             <!-- Form Pembayaran & Tombol Cetak (Terkunci di Bawah) -->
-                            <div class="p-5 bg-white rounded-b-xl flex-shrink-0 overflow-y-auto max-h-[55vh]">
+                            <div class="p-4 sm:p-5 bg-white rounded-b-xl flex-shrink-0 lg:overflow-y-auto lg:max-h-[55vh] pb-safe">
                                 <div class="flex justify-between items-center text-sm text-slate-600 mb-3 border-b border-dashed border-slate-200 pb-3">
                                     <span>Subtotal</span><span class="font-bold">Rp {{ subtotal.toLocaleString('id-ID') }}</span>
                                 </div>
@@ -272,7 +297,7 @@
                                 </div>
 
                                 <!-- TOMBOL AKSI SIMPAN (DENGAN ATAU TANPA CETAK STRUK) -->
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div class="grid grid-cols-2 gap-2.5">
                                     <button @click="simpanTransaksi(false)" :disabled="cart.length === 0" class="w-full bg-blue-600 text-white font-bold py-3.5 px-3 rounded-xl hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed transition-all shadow-md flex justify-center items-center space-x-2 text-sm">
                                         <i class="fas fa-check-circle"></i><span>Simpan Saja</span>
                                     </button>
@@ -287,8 +312,8 @@
 
                 <!-- 2. HALAMAN MASTER PRODUK -->
                 <div v-if="page === 'produk' && role === 'admin'" class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 flex-shrink-0">
-                        <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-boxes text-blue-500 mr-2"></i> Manajemen Data Produk</h2>
+                    <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 flex-shrink-0">
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800"><i class="fas fa-boxes text-blue-500 mr-2"></i> Manajemen Data Produk</h2>
                         
                         <!-- Pencarian Khusus Halaman Master Produk -->
                         <div class="relative w-full sm:w-80">
@@ -299,31 +324,53 @@
                             </button>
                         </div>
                     </div>
-                    <div class="p-6 flex-1 overflow-y-auto">
-                        <form @submit.prevent="simpanProduk" class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-8 bg-blue-50/50 p-6 rounded-xl border border-blue-100 shadow-inner">
-                            <div class="md:col-span-6 flex justify-between items-center border-b border-blue-200 pb-2 mb-2">
+                    <div class="p-3 sm:p-6 flex-1 overflow-y-auto">
+                        <form @submit.prevent="simpanProduk" class="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8 bg-blue-50/50 p-4 sm:p-6 rounded-xl border border-blue-100 shadow-inner">
+                            <div class="col-span-2 md:col-span-6 flex justify-between items-center border-b border-blue-200 pb-2 mb-2">
                                 <p class="text-sm font-bold text-blue-800"><i :class="editMode ? 'fas fa-edit' : 'fas fa-plus-circle'" class="mr-1"></i> {{ editMode ? 'Edit Data Produk' : 'Tambah Produk Baru' }}</p>
                                 <button v-if="editMode" @click="batalEdit" type="button" class="text-xs text-rose-500 hover:text-rose-700 font-bold transition flex items-center"><i class="fas fa-times-circle mr-1"></i> Batal Edit</button>
                             </div>
                             <!-- Input Barcode + Tombol Kamera -->
-                            <div class="flex space-x-1">
+                            <div class="col-span-2 md:col-span-1 flex space-x-1">
                                 <input v-model="formProduk.barcode" placeholder="Kode Barcode" class="w-full p-3 bg-white border border-slate-200 rounded-l-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
                                 <button type="button" @click="bukaKamera('master')" class="bg-blue-600 text-white px-3 rounded-r-lg hover:bg-blue-700 transition flex items-center justify-center shrink-0" title="Scan Barcode dengan Kamera">
                                     <i class="fas fa-camera"></i>
                                 </button>
                             </div>
-                            <input v-model="formProduk.nama" required placeholder="Nama Produk" class="p-3 bg-white border border-slate-200 rounded-lg md:col-span-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <input v-model="formProduk.kategori" required placeholder="Kategori" class="p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <input v-model.number="formProduk.hargaModal" required type="number" placeholder="Harga Modal (Rp)" class="p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <input v-model.number="formProduk.hargaJual" required type="number" placeholder="Harga Jual (Rp)" class="p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <input v-model.number="formProduk.stok" required type="number" placeholder="Stok Awal" class="p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <input v-model.number="formProduk.batasMinimum" type="number" min="0" placeholder="Batas Minimum (5)" title="Kalau stok di bawah angka ini, produk ditandai merah dan masuk daftar perlu belanja di Kopma Hub" class="p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <button type="submit" class="text-white rounded-lg p-3 md:col-span-6 font-bold transition shadow-md flex justify-center items-center space-x-2" :class="editMode ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'">
+                            <input v-model="formProduk.nama" required placeholder="Nama Produk" class="p-3 bg-white border border-slate-200 rounded-lg col-span-2 md:col-span-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <input v-model="formProduk.kategori" required placeholder="Kategori" class="col-span-2 md:col-span-1 min-w-0 p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <input v-model.number="formProduk.hargaModal" required type="number" placeholder="Harga Modal (Rp)" class="min-w-0 p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <input v-model.number="formProduk.hargaJual" required type="number" placeholder="Harga Jual (Rp)" class="min-w-0 p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <input v-model.number="formProduk.stok" required type="number" placeholder="Stok Awal" class="min-w-0 p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <input v-model.number="formProduk.batasMinimum" type="number" min="0" placeholder="Batas Min. (5)" title="Kalau stok di bawah angka ini, produk ditandai merah dan masuk daftar perlu belanja di Kopma Hub" class="min-w-0 p-3 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <button type="submit" class="text-white rounded-lg p-3 col-span-2 md:col-span-6 font-bold transition shadow-md flex justify-center items-center space-x-2" :class="editMode ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'">
                                 <i :class="editMode ? 'fas fa-save' : 'fas fa-plus'"></i> <span>{{ editMode ? 'Update Data Produk' : 'Simpan Produk' }}</span>
                             </button>
                         </form>
 
-                        <div class="border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
+                        <!-- Daftar produk versi HP (kartu) -->
+                        <div class="md:hidden space-y-2">
+                            <div v-for="p in filteredMasterProducts" :key="'hp-' + p.id" class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm flex items-start gap-3">
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-bold text-slate-800 text-sm leading-tight">{{ p.nama }}</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5 truncate"><span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mr-1">{{ p.kategori }}</span><span class="font-mono">{{ p.barcode || 'tanpa barcode' }}</span></p>
+                                    <div class="flex items-center gap-3 mt-2 text-xs">
+                                        <span class="text-slate-500">Modal Rp {{ p.hargaModal.toLocaleString('id-ID') }}</span>
+                                        <span class="font-bold text-blue-600 text-sm">Rp {{ p.hargaJual.toLocaleString('id-ID') }}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-2 shrink-0">
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full" :class="p.stok < batasMin(p) ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-700'">Stok {{ p.stok }}</span>
+                                    <div class="flex gap-1.5">
+                                        <button @click="siapkanEdit(p)" class="bg-amber-100 text-amber-700 w-9 h-9 rounded-lg flex items-center justify-center" title="Edit Produk"><i class="fas fa-edit"></i></button>
+                                        <button @click="hapusProduk(p.id)" class="bg-rose-100 text-rose-700 w-9 h-9 rounded-lg flex items-center justify-center" title="Hapus Produk"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-if="filteredMasterProducts.length === 0" class="text-center p-10 text-slate-400 text-sm">Produk tidak ditemukan / Belum ada data produk.</div>
+                        </div>
+
+                        <div class="hidden md:block border border-slate-200 rounded-xl overflow-x-auto shadow-sm">
                             <table class="w-full text-left border-collapse min-w-[900px]">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-600 text-sm uppercase tracking-wider">
@@ -354,12 +401,12 @@
 
                 <!-- 3. HALAMAN BARANG MASUK -->
                 <div v-if="page === 'barang_masuk' && role === 'admin'" class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl flex-shrink-0">
-                        <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-truck-loading text-emerald-500 mr-2"></i> Form Barang Masuk</h2>
+                    <div class="p-4 sm:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl flex-shrink-0">
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800"><i class="fas fa-truck-loading text-emerald-500 mr-2"></i> Form Barang Masuk</h2>
                     </div>
-                    <div class="p-8 flex-1 overflow-y-auto">
-                        <div class="max-w-xl mx-auto bg-white p-8 rounded-2xl border border-slate-200 shadow-lg">
-                            <form @submit.prevent="prosesBarangMasuk" class="space-y-6">
+                    <div class="p-3 sm:p-8 flex-1 overflow-y-auto">
+                        <div class="max-w-xl mx-auto bg-white p-4 sm:p-8 rounded-2xl border border-slate-200 sm:shadow-lg">
+                            <form @submit.prevent="prosesBarangMasuk" class="space-y-5 sm:space-y-6">
                                 <div>
                                     <label class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Cari / Scan Produk</label>
                                     
@@ -406,7 +453,7 @@
                                     </div>
 
                                     <!-- Kartu Informasi Produk yang Terpilih -->
-                                    <div v-if="produkMasukTerpilih" class="mt-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex justify-between items-center shadow-sm">
+                                    <div v-if="produkMasukTerpilih" class="mt-3 p-3 sm:p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex justify-between items-center shadow-sm">
                                         <div>
                                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded">Produk Terpilih</span>
                                             <p class="font-bold text-emerald-950 text-base mt-1">{{ produkMasukTerpilih.nama }}</p>
@@ -436,16 +483,16 @@
                                 <div>
                                     <label class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Sumber Dana Kulakan</label>
                                     <div class="grid grid-cols-2 gap-3">
-                                        <button type="button" @click="formBarangMasuk.metode = 'Tunai'" class="py-2.5 px-4 text-sm font-bold rounded-xl border transition-all flex justify-center items-center space-x-2" :class="formBarangMasuk.metode === 'Tunai' ? 'bg-emerald-50 border-emerald-500 text-emerald-700 ring-1 ring-emerald-500' : 'border-slate-200 text-slate-500 hover:bg-slate-50'">
+                                        <button type="button" @click="formBarangMasuk.metode = 'Tunai'" class="py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-bold rounded-xl border transition-all flex justify-center items-center space-x-2" :class="formBarangMasuk.metode === 'Tunai' ? 'bg-emerald-50 border-emerald-500 text-emerald-700 ring-1 ring-emerald-500' : 'border-slate-200 text-slate-500 hover:bg-slate-50'">
                                             <i class="fas fa-money-bill-wave"></i><span>Kas Tunai (Cash)</span>
                                         </button>
-                                        <button type="button" @click="formBarangMasuk.metode = 'QRIS'" class="py-2.5 px-4 text-sm font-bold rounded-xl border transition-all flex justify-center items-center space-x-2" :class="formBarangMasuk.metode === 'QRIS' ? 'bg-purple-50 border-purple-500 text-purple-700 ring-1 ring-purple-500' : 'border-slate-200 text-slate-500 hover:bg-slate-50'">
+                                        <button type="button" @click="formBarangMasuk.metode = 'QRIS'" class="py-2.5 px-2 sm:px-4 text-xs sm:text-sm font-bold rounded-xl border transition-all flex justify-center items-center space-x-2" :class="formBarangMasuk.metode === 'QRIS' ? 'bg-purple-50 border-purple-500 text-purple-700 ring-1 ring-purple-500' : 'border-slate-200 text-slate-500 hover:bg-slate-50'">
                                             <i class="fas fa-qrcode"></i><span>Saldo QRIS / Bank</span>
                                         </button>
                                     </div>
                                 </div>
 
-                                <button type="submit" :disabled="!formBarangMasuk.idProduk || !formBarangMasuk.jumlah" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-xl hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed transition flex items-center justify-center space-x-2 text-lg shadow-md mt-4">
+                                <button type="submit" :disabled="!formBarangMasuk.idProduk || !formBarangMasuk.jumlah" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-xl hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed transition flex items-center justify-center space-x-2 text-base sm:text-lg shadow-md mt-4">
                                     <i class="fas fa-plus-circle"></i> <span>Tambahkan Stok ke Gudang</span>
                                 </button>
                             </form>
@@ -456,9 +503,9 @@
 
                 <!-- 4. HALAMAN RIWAYAT TRANSAKSI DENGAN PDF & LAPORAN HARIAN -->
                 <div v-if="page === 'riwayat' && role === 'admin'" class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-center bg-slate-50 rounded-t-xl gap-4 flex-shrink-0">
+                    <div class="p-3 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-stretch lg:items-center bg-slate-50 rounded-t-xl gap-3 lg:gap-4 flex-shrink-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-xl font-bold text-slate-800 mr-2"><i class="fas fa-history text-indigo-500 mr-2"></i> Riwayat Transaksi</h2>
+                            <h2 class="w-full sm:w-auto text-lg sm:text-xl font-bold text-slate-800 mr-2"><i class="fas fa-history text-indigo-500 mr-2"></i> Riwayat Transaksi</h2>
                             <!-- Tombol Buka Modal Laporan Harian -->
                             <button @click="bukaModalLaporanHarian" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-sm flex items-center space-x-1.5">
                                 <i class="fas fa-file-contract"></i> <span>Laporan Harian (PDF)</span>
@@ -468,26 +515,48 @@
                             </button>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                             <div class="flex items-center bg-emerald-50 border border-emerald-200 py-1.5 px-3 rounded-lg shadow-sm">
                                 <i class="fas fa-wallet text-emerald-600 mr-2 text-sm"></i>
                                 <span class="text-xs font-bold text-emerald-700 mr-1 uppercase">Total:</span>
                                 <span class="text-sm font-black text-emerald-800">Rp {{ totalNominalRiwayat.toLocaleString('id-ID') }}</span>
                             </div>
                             <div class="flex items-center bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-                                <span class="text-sm font-bold text-slate-500 px-3"><i class="fas fa-calendar-alt mr-1"></i> Tanggal:</span>
+                                <span class="text-sm font-bold text-slate-500 px-2 sm:px-3"><i class="fas fa-calendar-alt mr-1"></i><span class="hidden sm:inline"> Tanggal:</span></span>
                                 <input type="date" v-model="filterTanggal" class="px-2 py-1.5 text-sm font-bold text-slate-700 focus:outline-none bg-transparent cursor-pointer rounded">
-                                <button v-if="filterTanggal" @click="filterTanggal = ''" class="px-3 py-1.5 text-rose-500 hover:text-rose-700 transition border-l border-slate-100 ml-1" title="Reset Tanggal"><i class="fas fa-times-circle"></i> Batal</button>
+                                <button v-if="filterTanggal" @click="filterTanggal = ''" class="px-2 sm:px-3 py-1.5 text-rose-500 hover:text-rose-700 transition border-l border-slate-100 ml-1" title="Reset Tanggal"><i class="fas fa-times-circle"></i> Batal</button>
                             </div>
                             <div class="flex space-x-1 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-                                <button @click="filterTransaksi = 'Semua'" class="px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'Semua' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">Semua</button>
-                                <button @click="filterTransaksi = 'Tunai'" class="px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'Tunai' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">Tunai</button>
-                                <button @click="filterTransaksi = 'QRIS'" class="px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'QRIS' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">QRIS</button>
+                                <button @click="filterTransaksi = 'Semua'" class="px-3 sm:px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'Semua' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">Semua</button>
+                                <button @click="filterTransaksi = 'Tunai'" class="px-3 sm:px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'Tunai' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">Tunai</button>
+                                <button @click="filterTransaksi = 'QRIS'" class="px-3 sm:px-4 py-2 text-sm font-bold rounded-md transition" :class="filterTransaksi === 'QRIS' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'">QRIS</button>
                             </div>
                         </div>
                     </div>
                     <div class="p-0 overflow-x-auto overflow-y-auto flex-1">
-                        <table class="w-full text-left border-collapse min-w-[1000px]">
+                        <!-- Riwayat versi HP (kartu) -->
+                        <div class="md:hidden p-3 space-y-2">
+                            <div v-for="t in daftarTransaksiTerfilter" :key="'hp-' + t.id" class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm">
+                                <div class="flex justify-between items-start gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-medium text-slate-500">{{ formatTanggal(t.tanggal) }}</p>
+                                        <p class="text-xs mt-0.5"><span class="bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold text-[10px]">No: {{ t.nomorAntrian || '-' }}</span> <span class="capitalize font-bold text-slate-700 ml-1">{{ t.kasir }}</span></p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <p class="font-black text-emerald-600">Rp {{ t.total.toLocaleString('id-ID') }}</p>
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold" :class="t.metodeBayar === 'Tunai' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'">{{ t.metodeBayar }}</span>
+                                    </div>
+                                </div>
+                                <ul class="mt-2 bg-slate-50 rounded-lg p-2 space-y-0.5">
+                                    <li v-for="(item, idx) in t.item" :key="idx" class="flex justify-between text-xs"><span class="text-slate-600 truncate">{{ item.nama }}</span><span class="text-slate-400 font-bold ml-3 shrink-0">x{{ item.qty }}</span></li>
+                                </ul>
+                                <div class="flex gap-2 mt-2">
+                                    <button @click="downloadStrukPDF(t)" class="flex-1 bg-blue-50 text-blue-600 border border-blue-200 py-2 rounded-lg text-xs font-bold"><i class="fas fa-file-invoice mr-1"></i> Struk PDF</button>
+                                    <button @click="hapusTransaksi(t)" class="bg-rose-100 text-rose-700 px-4 py-2 rounded-lg text-xs font-bold" title="Hapus transaksi ini dan kembalikan stok barang"><i class="fas fa-trash-alt mr-1"></i> Hapus</button>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="hidden md:table w-full text-left border-collapse min-w-[1000px]">
                             <thead>
                                 <tr class="bg-slate-100 text-slate-600 text-sm uppercase tracking-wider sticky top-0">
                                     <th class="p-5 font-semibold border-b">Waktu & Tanggal</th>
@@ -531,58 +600,58 @@
                                 </tr>
                             </tbody>
                         </table>
-                        <div v-if="daftarTransaksiTerfilter.length === 0" class="text-center p-16 text-slate-400 flex flex-col items-center">
+                        <div v-if="daftarTransaksiTerfilter.length === 0" class="text-center p-8 sm:p-16 text-slate-400 flex flex-col items-center">
                             <i class="fas fa-receipt text-6xl mb-4 opacity-20"></i><p class="text-lg">Tidak ada riwayat transaksi ditemukan untuk filter ini.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- 5. HALAMAN LAPORAN KEUANGAN -->
-                <div v-if="page === 'laporan' && role === 'admin'" class="bg-transparent h-full flex flex-col overflow-y-auto pr-2">
-                    <div class="mb-6 flex justify-between items-center">
+                <div v-if="page === 'laporan' && role === 'admin'" class="bg-transparent h-full flex flex-col overflow-y-auto lg:pr-2">
+                    <div class="mb-4 sm:mb-6 flex justify-between items-center">
                         <div>
-                            <h2 class="text-2xl font-black text-slate-800"><i class="fas fa-chart-line text-emerald-500 mr-2"></i> Laporan Keuangan</h2>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-800"><i class="fas fa-chart-line text-emerald-500 mr-2"></i> Laporan Keuangan</h2>
                             <p class="text-sm text-slate-500 mt-1">Ringkasan performa penjualan dan kalkulasi laba rugi.</p>
                         </div>
                     </div>
 
                     <!-- KARTU LABA BERSIH & KOTOR (BAGIAN ATAS) -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-center min-h-[160px]">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 mb-4 sm:mb-6">
+                        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 sm:p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-center min-h-[110px] sm:min-h-[160px] flex-shrink-0">
                             <p class="text-emerald-100 font-bold tracking-widest uppercase text-sm mb-2 relative z-10"><i class="fas fa-wallet mr-1"></i> Laba Bersih</p>
-                            <h1 class="text-5xl md:text-6xl font-black relative z-10 truncate" :title="'Rp ' + hitungLabaBersih.toLocaleString('id-ID')">Rp {{ hitungLabaBersih.toLocaleString('id-ID') }}</h1>
-                            <i class="fas fa-hand-holding-usd absolute -right-6 -bottom-6 text-9xl opacity-20 transform -rotate-12"></i>
+                            <h1 class="text-3xl sm:text-5xl md:text-6xl font-black relative z-10 truncate" :title="'Rp ' + hitungLabaBersih.toLocaleString('id-ID')">Rp {{ hitungLabaBersih.toLocaleString('id-ID') }}</h1>
+                            <i class="fas fa-hand-holding-usd absolute -right-6 -bottom-6 text-7xl sm:text-9xl opacity-20 transform -rotate-12"></i>
                         </div>
-                        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-center min-h-[160px]">
+                        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-5 sm:p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-center min-h-[110px] sm:min-h-[160px] flex-shrink-0">
                             <p class="text-blue-100 font-bold tracking-widest uppercase text-sm mb-2 relative z-10"><i class="fas fa-chart-pie mr-1"></i> Laba Kotor</p>
-                            <h1 class="text-5xl font-black relative z-10 truncate" :title="'Rp ' + hitungLabaKotor.toLocaleString('id-ID')">Rp {{ hitungLabaKotor.toLocaleString('id-ID') }}</h1>
-                            <i class="fas fa-coins absolute -right-6 -bottom-6 text-9xl opacity-20 transform -rotate-12"></i>
+                            <h1 class="text-3xl sm:text-5xl font-black relative z-10 truncate" :title="'Rp ' + hitungLabaKotor.toLocaleString('id-ID')">Rp {{ hitungLabaKotor.toLocaleString('id-ID') }}</h1>
+                            <i class="fas fa-coins absolute -right-6 -bottom-6 text-7xl sm:text-9xl opacity-20 transform -rotate-12"></i>
                         </div>
                     </div>
 
                     <!-- KARTU METRIK DETAIL (TENGAH) -->
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center">
-                            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Transaksi</p>
-                            <p class="text-2xl font-black text-indigo-600">{{ daftarTransaksi.length }} Nota</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+                        <div class="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center min-w-0">
+                            <p class="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Total Transaksi</p>
+                            <p class="text-base sm:text-2xl font-black break-words text-indigo-600">{{ daftarTransaksi.length }} Nota</p>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center">
-                            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Pemasukan</p>
-                            <p class="text-2xl font-black text-slate-800">Rp {{ hitungTotalPemasukan.toLocaleString('id-ID') }}</p>
+                        <div class="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center min-w-0">
+                            <p class="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Total Pemasukan</p>
+                            <p class="text-base sm:text-2xl font-black break-words text-slate-800">Rp {{ hitungTotalPemasukan.toLocaleString('id-ID') }}</p>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center">
-                            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Modal Terjual (HPP)</p>
-                            <p class="text-2xl font-black text-slate-800">Rp {{ hitungModalTerjual.toLocaleString('id-ID') }}</p>
+                        <div class="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center min-w-0">
+                            <p class="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Modal Terjual (HPP)</p>
+                            <p class="text-base sm:text-2xl font-black break-words text-slate-800">Rp {{ hitungModalTerjual.toLocaleString('id-ID') }}</p>
                         </div>
-                        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center">
-                            <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Pengeluaran</p>
-                            <p class="text-2xl font-black text-rose-600">Rp {{ hitungTotalPengeluaran.toLocaleString('id-ID') }}</p>
+                        <div class="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-sm text-center flex flex-col justify-center min-w-0">
+                            <p class="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">Total Pengeluaran</p>
+                            <p class="text-base sm:text-2xl font-black break-words text-rose-600">Rp {{ hitungTotalPengeluaran.toLocaleString('id-ID') }}</p>
                         </div>
                     </div>
 
                     <!-- FORM PENGELUARAN (BAWAH) -->
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row flex-shrink-0 mb-6">
-                        <div class="w-full md:w-1/3 bg-slate-50 p-6 border-r border-slate-200">
+                        <div class="w-full md:w-1/3 bg-slate-50 p-4 sm:p-6 border-b md:border-b-0 md:border-r border-slate-200">
                             <h3 class="font-bold text-slate-800 mb-4 uppercase tracking-wide text-sm border-b border-slate-200 pb-2"><i class="fas fa-file-invoice-dollar text-rose-500 mr-2"></i>Catat Pengeluaran</h3>
                             <form @submit.prevent="tambahPengeluaran" class="space-y-4">
                                 <div>
@@ -613,8 +682,8 @@
                             </form>
                         </div>
                         
-                        <div class="w-full md:w-2/3 p-0 overflow-y-auto max-h-[340px]">
-                            <table class="w-full text-left border-collapse">
+                        <div class="w-full md:w-2/3 p-0 overflow-auto max-h-[340px]">
+                            <table class="w-full text-left border-collapse min-w-[520px]">
                                 <thead>
                                     <tr class="bg-white text-slate-500 text-xs uppercase tracking-wider sticky top-0 shadow-sm">
                                         <th class="p-4 font-semibold border-b">Tanggal</th><th class="p-4 font-semibold border-b">Keterangan</th><th class="p-4 font-semibold border-b text-center">Metode</th><th class="p-4 font-semibold border-b text-right">Nominal</th><th class="p-4 font-semibold border-b text-center">Aksi</th>
@@ -649,17 +718,17 @@
         <!-- ========================================== -->
         <div v-if="showModalLaporanHarian" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center z-50 p-4 no-print overflow-y-auto">
             <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden border border-slate-200 transform transition-all my-auto">
-                <div class="p-5 bg-indigo-600 text-white flex justify-between items-center">
+                <div class="p-4 sm:p-5 bg-indigo-600 text-white flex justify-between items-center gap-2">
                     <div class="flex items-center space-x-2.5">
                         <i class="fas fa-file-contract text-xl"></i>
-                        <h3 class="font-bold text-lg">Buat Laporan Harian & Modal Kasir</h3>
+                        <h3 class="font-bold text-base sm:text-lg">Buat Laporan Harian & Modal Kasir</h3>
                     </div>
                     <button @click="showModalLaporanHarian = false" class="text-indigo-200 hover:text-white transition w-8 h-8 rounded-full flex items-center justify-center bg-indigo-700/50">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
 
-                <div class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <div class="p-4 sm:p-6 space-y-4 max-h-[80dvh] overflow-y-auto">
                     <!-- 1. Pilih Tanggal -->
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">1. Pilih Tanggal Laporan</label>
@@ -671,7 +740,7 @@
 
                     <!-- 2. Input Modal Awal (Cash Kembalian & QRIS) -->
                     <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-3">
-                        <div class="flex justify-between items-center">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
                             <label class="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center">
                                 <i class="fas fa-coins text-amber-500 mr-1.5"></i> 2. Modal Awal Hari Itu (Uang Kembalian)
                             </label>
@@ -753,7 +822,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex justify-between items-center text-xs mt-2">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex flex-col sm:flex-row justify-between sm:items-center gap-1 text-xs mt-2">
                             <div>
                                 <p class="text-emerald-900 font-bold">Total Kas Keseluruhan (Cash Laci + QRIS)</p>
                                 <p class="text-[11px] text-emerald-700">Modal Awal Rp {{ rekapHarianData.modalAwalCash.toLocaleString('id-ID') }} + Masuk Rp {{ rekapHarianData.totalPemasukan.toLocaleString('id-ID') }} - Keluar Rp {{ rekapHarianData.totalPengeluaran.toLocaleString('id-ID') }}</p>
@@ -802,11 +871,11 @@
         <!-- ========================================== -->
         <!-- MODAL LOGIN (OVERLAY BLUR) -->
         <!-- ========================================== -->
-        <div v-if="!role" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center z-50 no-print transition-all">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md relative transform transition-all p-10 mt-12 border border-slate-100">
+        <div v-if="!role" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md flex items-center justify-center z-50 no-print transition-all p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md relative transform transition-all p-6 sm:p-10 mt-12 border border-slate-100">
                 <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-white rounded-full w-24 h-24 flex items-center justify-center shadow-xl border-4 border-white overflow-hidden"><img src="LogoKopmaHitamPutih.png" alt="Logo Kopma" class="h-full w-full object-cover"></div>
-                <div class="text-center mt-10 mb-8">
-                    <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight">KASIR KOPMA UM</h1>
+                <div class="text-center mt-10 mb-6 sm:mb-8">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">KASIR KOPMA UM</h1>
                     <p class="text-sm text-slate-500 mt-2 font-medium">Silakan login untuk mengakses sistem kasir</p>
                 </div>
                 
@@ -863,7 +932,7 @@
 
     <!-- Script Vue.js & Supabase -->
     <script type="module">
-        import { createApp, ref, computed, onMounted, nextTick } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
+        import { createApp, ref, computed, onMounted, nextTick, watch } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
         import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
         // Database Kopma (Supabase project kopma-um, dipakai bersama Kopma Hub). Kunci ini publik;
@@ -904,12 +973,17 @@
                 const role = ref(null);
                 const currentUser = ref('');
                 const page = ref('pos');
+                const menuHp = ref(false); // menu samping di layar HP
+                const posTab = ref('produk'); // tab aktif halaman kasir di HP: 'produk' / 'keranjang'
                 const products = ref([]);
                 const search = ref('');
                 const searchMaster = ref(''); // State pencarian di Master Produk
                 const searchBarangMasuk = ref(''); // State pencarian/scan di Barang Masuk
                 
                 const cart = ref([]);
+                const jumlahItemKeranjang = computed(() => cart.value.reduce((n, i) => n + (Number(i.qty) || 0), 0));
+                // Di HP: keranjang kosong (mis. sesudah transaksi tersimpan) -> balik ke daftar produk
+                watch(() => cart.value.length, n => { if (n === 0) posTab.value = 'produk'; });
                 const diskon = ref(0);
                 const metodeBayar = ref('Tunai'); 
                 const niaAnggota = ref('');
@@ -1979,7 +2053,7 @@
                 };
 
                 return {
-                    isLoginMode, username, password, registerRole, role, currentUser, page, products, search, searchMaster, searchBarangMasuk,
+                    isLoginMode, username, password, registerRole, role, currentUser, page, menuHp, posTab, jumlahItemKeranjang, products, search, searchMaster, searchBarangMasuk,
                     filteredProducts, filteredMasterProducts, filteredBarangMasuk, produkMasukTerpilih, pilihProdukMasuk, handleScanBarangMasuk,
                     formProduk, formBarangMasuk, daftarTransaksiTerfilter, filterTransaksi, filterTanggal,
                     daftarTransaksi, daftarPengeluaran, formPengeluaran, totalNominalRiwayat,
