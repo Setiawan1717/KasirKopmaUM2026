@@ -7,6 +7,13 @@
     
     <!-- Library CSS & Icons -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tema teal Kopma: seluruh warna "blue" dialihkan ke teal, sudut kartu lebih bulat
+        tailwind.config = { theme: { extend: {
+            colors: { blue: { 50:'#effaf8', 100:'#d5f1ec', 200:'#a9e2da', 300:'#74cdc2', 400:'#3fb1a5', 500:'#1a968b', 600:'#0f766e', 700:'#0d5f59', 800:'#0f4c48', 900:'#0f3b38', 950:'#042321' } },
+            borderRadius: { xl: '1.25rem', lg: '0.9rem' }
+        } } };
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- Library Eksternal Canggih -->
@@ -40,7 +47,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 h-[100dvh] overflow-hidden text-slate-800 font-sans flex">
+<body class="bg-[#f1f8f7] h-[100dvh] overflow-hidden text-slate-800 font-sans flex">
     <div id="app" v-cloak class="flex w-full h-[100dvh] overflow-hidden">
 
         <!-- Latar gelap saat menu dibuka di HP -->
@@ -49,7 +56,7 @@
         <!-- ========================================== -->
         <!-- SIDEBAR (MENU KIRI) -->
         <!-- ========================================== -->
-        <aside class="w-64 max-w-[80vw] bg-[#1e293b] text-white flex flex-col no-print shadow-xl z-40 flex-shrink-0 h-full fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 lg:z-20" :class="menuHp ? 'translate-x-0' : '-translate-x-full'">
+        <aside class="w-64 max-w-[80vw] bg-[#0f2a28] text-white flex flex-col no-print shadow-xl z-40 flex-shrink-0 h-full fixed inset-y-0 left-0 transform transition-transform duration-200 lg:static lg:translate-x-0 lg:z-20" :class="menuHp ? 'translate-x-0' : '-translate-x-full'">
             <div class="p-5 flex items-center space-x-3 border-b border-slate-700 flex-shrink-0">
                 <img src="LogoKopmaHitamPutih.png" alt="Logo Kopma" class="h-8 w-8 object-contain bg-white rounded p-1">
                 <h1 class="text-xl font-bold tracking-wider flex-1">Kasir Kopma</h1>
@@ -107,12 +114,11 @@
         <!-- ========================================== -->
         <main class="flex-1 min-w-0 flex flex-col h-full overflow-hidden no-print bg-slate-50 relative">
             <!-- Status sambungan & antrean transaksi offline -->
-            <div v-if="role && (!online || antrean.length || gagalKirim.length)" class="fixed right-3 lg:right-4 z-40 flex flex-col gap-2 items-end" :class="page === 'pos' && posTab === 'produk' ? 'bottom-24 lg:bottom-4' : 'bottom-4'">
+            <div v-if="role && gagalKirim.length" class="fixed right-3 lg:right-4 z-40 flex flex-col gap-2 items-end" :class="page === 'pos' && posTab === 'produk' ? 'bottom-24 lg:bottom-4' : 'bottom-4'">
                 <button v-if="gagalKirim.length" @click="lihatGagalKirim" class="bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg"><i class="fas fa-exclamation-triangle mr-1"></i>{{ gagalKirim.length }} transaksi ditolak server</button>
-                <button v-if="antrean.length" @click="kirimAntrean" class="bg-amber-500 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg" title="Ketuk untuk mencoba kirim sekarang"><i class="fas fa-cloud-upload-alt mr-1"></i>{{ antrean.length }} transaksi menunggu dikirim</button>
-                <span v-if="!online" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow"><i class="fas fa-wifi mr-1"></i>Offline: transaksi tetap tersimpan di perangkat</span>
             </div>
             
+            <div v-if="pesanSinkron" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl max-w-[90vw] text-center no-print" role="status">{{ pesanSinkron }}</div>
             <header class="bg-white shadow-sm px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center z-10 flex-shrink-0 border-b border-slate-200 gap-2 sm:gap-4 min-h-[60px] sm:min-h-[72px]">
                 <!-- Tombol menu (hanya di HP/tablet) -->
                 <button @click="menuHp = true" class="lg:hidden shrink-0 w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center" title="Buka menu"><i class="fas fa-bars"></i></button>
@@ -142,11 +148,37 @@
                     <span v-else-if="page === 'laporan'"><i class="fas fa-chart-pie text-emerald-600 mr-2"></i>Laporan Keuangan</span>
                 </div>
 
-                <div class="text-sm font-semibold text-slate-500 hidden sm:flex items-center space-x-2 shrink-0 ml-auto">
+                <!-- Status & tombol Sinkronisasi -->
+                <button v-if="role" @click="sinkronSekarang" :disabled="sedangSinkron" class="ml-auto shrink-0 hidden sm:flex items-center gap-2 rounded-full px-3 min-h-[44px] text-left transition disabled:opacity-70"
+                        :class="(!online || antrean.length) ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'" title="Ketuk untuk sinkronisasi sekarang">
+                    <i class="fas fa-sync-alt text-sm" :class="sedangSinkron ? 'animate-spin' : ''"></i>
+                    <span class="text-xs leading-tight font-bold">
+                        <template v-if="sedangSinkron">Menyinkronkan...</template>
+                        <template v-else-if="!online">Offline<br><span class="font-medium">{{ antrean.length }} belum terkirim</span></template>
+                        <template v-else-if="antrean.length">{{ antrean.length }} belum terkirim<br><span class="font-medium">Ketuk untuk kirim</span></template>
+                        <template v-else>Tersinkron<br><span class="font-medium">{{ labelSinkron }}</span></template>
+                    </span>
+                </button>
+                <div class="text-sm font-semibold text-slate-500 hidden sm:flex items-center space-x-2 shrink-0">
                     <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{{ role }}</span>
                     <span>KOPMA UM</span>
                 </div>
             </header>
+
+            <!-- Status sinkronisasi versi HP -->
+            <button v-if="role" @click="sinkronSekarang" :disabled="sedangSinkron" class="sm:hidden flex-shrink-0 flex items-center justify-between gap-3 px-4 min-h-[48px] text-left border-b transition disabled:opacity-70 no-print"
+                    :class="(!online || antrean.length) ? 'bg-amber-100 text-amber-900 border-amber-200' : 'bg-emerald-50 text-emerald-900 border-emerald-100'">
+                <span class="text-xs leading-tight font-bold">
+                    <template v-if="sedangSinkron">Menyinkronkan...</template>
+                    <template v-else-if="!online">Offline: {{ antrean.length }} transaksi belum terkirim</template>
+                    <template v-else-if="antrean.length">{{ antrean.length }} transaksi belum terkirim</template>
+                    <template v-else>Tersinkron</template>
+                    <br><span class="font-medium">Terakhir sinkron: {{ labelSinkron }}</span>
+                </span>
+                <span class="shrink-0 flex items-center gap-2 border-2 rounded-xl px-3 min-h-[36px] text-sm font-bold bg-white/70" :class="(!online || antrean.length) ? 'border-amber-600' : 'border-blue-600 text-blue-700'">
+                    <i class="fas fa-sync-alt" :class="sedangSinkron ? 'animate-spin' : ''"></i> Sinkronisasi
+                </span>
+            </button>
 
             <div class="p-3 sm:p-6 flex-1 overflow-hidden flex flex-col">
                 
@@ -159,6 +191,11 @@
                             <h2 class="font-bold text-slate-700 text-base sm:text-lg">Daftar Produk</h2>
                             <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-bold">{{ filteredProducts.length }} Item</span>
                         </div>
+                        <!-- Pilihan kategori -->
+                        <div v-if="daftarKategori.length > 2" class="flex gap-2 overflow-x-auto px-3 sm:px-6 py-2 bg-slate-50/50 flex-shrink-0">
+                            <button v-for="k in daftarKategori" :key="k" @click="kategoriAktif = k" class="shrink-0 min-h-[40px] px-4 rounded-full text-sm font-semibold border transition"
+                                    :class="kategoriAktif === k ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'">{{ k }}</button>
+                        </div>
                         <!-- Area scroll mandiri untuk daftar barang -->
                         <div class="p-3 sm:p-6 bg-slate-50/50 flex-1 overflow-y-auto" :class="cart.length ? 'pb-24 lg:pb-6' : ''">
                             <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
@@ -166,11 +203,11 @@
                                      class="bg-white border rounded-xl p-3 sm:p-4 cursor-pointer active:scale-95 hover:shadow-lg hover:border-blue-400 transition-all transform hover:-translate-y-1 flex flex-col justify-between relative overflow-hidden"
                                      :class="p.stok > 0 ? 'border-slate-200' : 'border-red-200 opacity-60 grayscale'">
                                     
-                                    <div v-if="p.barcode" class="absolute top-0 right-0 bg-blue-100 text-blue-600 text-[9px] font-bold px-2 py-1 rounded-bl-lg">
-                                        <i class="fas fa-barcode mr-1"></i>
+                                    <div class="h-16 sm:h-20 rounded-xl flex items-center justify-center mb-2" :class="tampilKategori(p.kategori).bg">
+                                        <i class="fas text-2xl sm:text-3xl" :class="[tampilKategori(p.kategori).ikon, tampilKategori(p.kategori).warna]"></i>
                                     </div>
 
-                                    <div class="mt-2">
+                                    <div class="">
                                         <h3 class="font-bold text-slate-800 leading-tight mb-1 text-sm sm:text-base line-clamp-2 sm:truncate" :title="p.nama">{{ p.nama }}</h3>
                                         <p class="text-xs text-slate-400 mb-2 sm:mb-3 truncate">{{ p.kategori }}</p>
                                     </div>
@@ -178,7 +215,7 @@
                                         <p class="text-blue-600 font-bold text-base sm:text-lg mb-1">Rp {{ p.hargaJual.toLocaleString('id-ID') }}</p>
                                         <div class="flex justify-between items-center text-xs mt-2 pt-2 border-t border-slate-100">
                                             <span class="text-slate-500">Stok: <span :class="p.stok < batasMin(p) ? 'text-red-500 font-bold' : ''">{{ p.stok }}</span></span>
-                                            <i class="fas fa-cart-plus text-blue-500 text-lg"></i>
+                                            <span class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center"><i class="fas fa-plus"></i></span>
                                         </div>
                                     </div>
                                 </div>
@@ -992,6 +1029,20 @@
                 const antrean = ref(baca(KUNCI_ANTREAN, []));        // transaksi yang belum terkirim ke server
                 const gagalKirim = ref(baca(KUNCI_GAGAL, []));       // transaksi yang ditolak server (perlu dicek)
                 const online = ref(navigator.onLine);
+                // Status sinkronisasi: kapan terakhir data berhasil bertukar dengan server
+                const KUNCI_SINKRON = 'kasir-terakhir-sinkron';
+                const terakhirSinkron = ref(baca(KUNCI_SINKRON, null));
+                const sedangSinkron = ref(false);
+                const pesanSinkron = ref('');
+                const labelSinkron = computed(() => {
+                    if (!terakhirSinkron.value) return 'belum ada';
+                    const d = new Date(terakhirSinkron.value);
+                    const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+                    return d.toDateString() === new Date().toDateString() ? jam : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ', ' + jam;
+                });
+                const catatSinkron = () => { terakhirSinkron.value = new Date().toISOString(); tulis(KUNCI_SINKRON, terakhirSinkron.value); };
+                let timerPesan;
+                const tampilkanPesan = (m) => { pesanSinkron.value = m; clearTimeout(timerPesan); timerPesan = setTimeout(() => { pesanSinkron.value = ''; }, 3500); };
                 const akunId = ref('');
                 
                 const formProduk = ref({ barcode: '', nama: '', kategori: '', hargaModal: '', hargaJual: '', stok: '', batasMinimum: '' });
@@ -1173,6 +1224,7 @@
                         // cadangan di perangkat supaya kasir tetap bisa jualan kalau dibuka saat offline
                         tulis(KUNCI_CACHE, { akunId: akunId.value, role: role.value, username: currentUser.value, produk: produkServer, modal });
                         online.value = true;
+                        catatSinkron();
                     } catch (e) {
                         if (putusJaringan(e)) online.value = false; else console.error('Gagal memuat data:', e.message);
                     } finally { sedangMuat = false; }
@@ -1201,12 +1253,28 @@
                             antrean.value = antrean.value.filter(j => j !== job);
                             tulis(KUNCI_ANTREAN, antrean.value);
                             online.value = true;
+                            catatSinkron();
                             // ganti versi lokal dengan angka dari server (harga & total dihitung server)
                             const lokal = job.tampil;
                             petaTrx.set(data.id, { ...lokal, subtotal: data.subtotal, diskon: data.diskon, total: data.total, uangDiterima: data.uang_diterima, diterimaServer: data.diterima_server, tertunda: false });
                             daftarTransaksi.value = susunTransaksi(petaTrx);
                         }
                     } finally { mengirim = false; }
+                };
+
+                // Tombol Sinkronisasi: kirim transaksi yang tertunda, lalu muat ulang data dari server
+                const sinkronSekarang = async () => {
+                    if (sedangSinkron.value) return;
+                    if (!navigator.onLine) { online.value = false; return tampilkanPesan('Masih offline. Transaksi aman di perangkat ini, coba lagi saat ada sinyal.'); }
+                    sedangSinkron.value = true;
+                    const sebelum = antrean.value.length;
+                    try {
+                        await kirimAntrean();
+                        await muatData();
+                    } finally { sedangSinkron.value = false; }
+                    if (!online.value) tampilkanPesan('Belum tersambung ke server. Coba lagi sebentar.');
+                    else if (antrean.value.length) tampilkanPesan(`${antrean.value.length} transaksi belum terkirim. Coba lagi.`);
+                    else tampilkanPesan(sebelum ? `${sebelum} transaksi sudah masuk ke server` : 'Semua data sudah terbaru');
                 };
 
                 const mulaiSesi = () => {
@@ -1664,9 +1732,20 @@
                 };
 
                 // Filter untuk halaman Transaksi Kasir
+                // Kategori produk (diambil dari data) + warna/ikon tiap kategori
+                const kategoriAktif = ref('Semua');
+                const daftarKategori = computed(() => ['Semua', ...new Set(products.value.map(p => p.kategori).filter(Boolean))]);
+                const tampilKategori = (k) => {
+                    const n = String(k || '').toLowerCase();
+                    if (/minum|kopi|teh|air|susu/.test(n)) return { ikon: 'fa-mug-hot', bg: 'bg-teal-50', warna: 'text-teal-700' };
+                    if (/makan|snack|roti|mie|jajan|kue/.test(n)) return { ikon: 'fa-bread-slice', bg: 'bg-orange-50', warna: 'text-orange-700' };
+                    if (/atk|alat|tulis|buku|kertas/.test(n)) return { ikon: 'fa-pen', bg: 'bg-indigo-50', warna: 'text-indigo-700' };
+                    if (/jasa|print|fotokopi|copy|jilid|rental|sewa/.test(n)) return { ikon: 'fa-print', bg: 'bg-rose-50', warna: 'text-rose-700' };
+                    return { ikon: 'fa-box', bg: 'bg-slate-100', warna: 'text-slate-600' };
+                };
                 const filteredProducts = computed(() => {
                     const keyword = search.value.toLowerCase().trim();
-                    if (!keyword) return products.value;
+                    if (!keyword) return kategoriAktif.value === 'Semua' ? products.value : products.value.filter(p => p.kategori === kategoriAktif.value);
                     return products.value.filter(p => p.nama.toLowerCase().includes(keyword) || (p.barcode && p.barcode.toLowerCase().includes(keyword)));
                 });
 
@@ -2065,7 +2144,9 @@
                     showScanner, bukaKamera, tutupKamera,
                     showModalLaporanHarian, tanggalLaporanHarian, inputModalAwalCash, modalCashHariIni, sisaCashHariSebelumnya,
                     muatModalAwalTanggal, bukaModalLaporanHarian, bukaModalInputSaldoAwalHariIni, pakaiSisaCashKemarin, simpanModalAwalHarian, rekapHarianData, cetakLaporanHarianPDF,
-                    antrean, gagalKirim, online, kirimAntrean, lihatGagalKirim
+                    antrean, gagalKirim, online, kirimAntrean, lihatGagalKirim,
+                    terakhirSinkron, sedangSinkron, pesanSinkron, labelSinkron, sinkronSekarang,
+                    kategoriAktif, daftarKategori, tampilKategori
                 };
             }
         }).mount('#app');
