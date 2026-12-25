@@ -9,13 +9,13 @@
     <link rel="stylesheet" href="tailwind.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Library Eksternal Canggih -->
-    <script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.min.js"></script> <!-- QZ Tray Printer -->
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script> <!-- Barcode Generator -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script> <!-- Ekspor PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script> <!-- Tabel PDF Rapi -->
-    <script src="https://unpkg.com/html5-qrcode"></script> <!-- Kamera Barcode Scanner HP -->
-    
+    <!-- Percepat sambungan ke server pustaka & mulai unduh Vue/Supabase lebih awal -->
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="modulepreload" href="https://unpkg.com/vue@3/dist/vue.esm-browser.js">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm">
+
     <style>
         [v-cloak] { display: none; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -961,6 +961,26 @@
     </div>
 
     <!-- Script Vue.js & Supabase -->
+    <!-- Pustaka berat (PDF, scanner kamera, printer QZ, barcode) dimuat di belakang layar setelah aplikasi tampil.
+         Semuanya baru dipakai saat tombolnya ditekan, jadi tidak perlu menahan tampilan awal. -->
+    <script>
+        window.addEventListener('load', function () {
+            var muat = function (url) {
+                return new Promise(function (ok) {
+                    var el = document.createElement('script');
+                    el.src = url; el.onload = el.onerror = ok; document.head.appendChild(el);
+                });
+            };
+            setTimeout(function () {
+                muat('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(function () {
+                    muat('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+                });
+                muat('https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js');
+                muat('https://unpkg.com/html5-qrcode');
+                muat('https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.min.js').then(function () { if (window.qz) window.dispatchEvent(new Event('qz-siap')); });
+            }, 300);
+        });
+    </script>
     <script type="module">
         import { createApp, ref, computed, onMounted, nextTick, watch } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js';
         import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
@@ -1155,6 +1175,8 @@
                 };
 
                 const initQZ = () => {
+                    // pustaka QZ dimuat di belakang layar: tunggu sampai siap
+                    if (typeof qz === 'undefined') { window.addEventListener('qz-siap', initQZ, { once: true }); return; }
                     qz.websocket.connect().then(() => {
                         qzConnected.value = true;
                         return qz.printers.find();
