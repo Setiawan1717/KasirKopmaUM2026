@@ -1493,7 +1493,8 @@
                             cashMasuk: 0, qrisMasuk: 0, totalPemasukan: 0,
                             cashKeluar: 0, qrisKeluar: 0, totalPengeluaran: 0,
                             sisaCash: 0, sisaQris: 0, sisaTotal: 0,
-                            totalCashUntukBesok: 0, totalKeseluruhanAkhir: 0
+                            totalCashUntukBesok: 0, totalKeseluruhanAkhir: 0,
+                            modalTerjual: 0, labaKotor: 0, labaBersih: 0, itemTerjual: 0
                         };
                     }
 
@@ -1524,7 +1525,14 @@
                     const totalCashUntukBesok = modalAwalCash + sisaCash;
                     const totalKeseluruhanAkhir = totalCashUntukBesok + sisaQris;
 
+                    // Ringkasan untung-rugi hari ini
+                    const modalTerjual = trxHariIni.reduce((a, t) => a + t.item.reduce((b, i) => b + ((i.hargaModal || 0) * i.qty), 0), 0);
+                    const itemTerjual = trxHariIni.reduce((a, t) => a + t.item.reduce((b, i) => b + (i.qty || 0), 0), 0);
+                    const labaKotor = totalPemasukan - modalTerjual;
+                    const labaBersih = labaKotor - totalPengeluaran;
+
                     return {
+                        modalTerjual, labaKotor, labaBersih, itemTerjual,
                         transaksi: trxHariIni,
                         pengeluaran: pengHariIni,
                         modalAwalCash,
@@ -1584,6 +1592,32 @@
 
                     let currentY = 43;
 
+                    // 1b. RINGKASAN UNTUNG-RUGI HARI INI (kartu)
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(10);
+                    doc.setTextColor(30, 41, 59);
+                    doc.text("RINGKASAN HARI INI", 14, currentY);
+                    currentY += 3;
+                    const kartu = [
+                        ['Omzet (Total Penjualan)', formatRp(rekap.totalPemasukan), [15, 118, 110]],
+                        ['Modal Barang Terjual', formatRp(rekap.modalTerjual), [180, 83, 9]],
+                        ['Laba Kotor', formatRp(rekap.labaKotor), [5, 150, 105]],
+                        ['Pengeluaran', formatRp(rekap.totalPengeluaran), [225, 29, 72]],
+                        ['Laba Bersih', formatRp(rekap.labaBersih), rekap.labaBersih < 0 ? [225, 29, 72] : [15, 118, 110]],
+                        ['Jumlah Nota / Barang Terjual', `${rekap.transaksi.length} nota / ${rekap.itemTerjual} pcs`, [51, 65, 85]]
+                    ];
+                    kartu.forEach((k, i) => {
+                        const x = 14 + (i % 3) * 61.5, y = currentY + Math.floor(i / 3) * 19;
+                        doc.setFillColor(240, 250, 248);
+                        doc.setDrawColor(207, 233, 229);
+                        doc.roundedRect(x, y, 59, 16, 2, 2, 'FD');
+                        doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(75, 102, 99);
+                        doc.text(k[0], x + 3, y + 5.5);
+                        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...k[2]);
+                        doc.text(k[1], x + 3, y + 12.5);
+                    });
+                    currentY += 19 * 2 + 5;
+
                     // 2. TABEL DAFTAR TRANSAKSI PENJUALAN (PEMASUKAN)
                     doc.setFont("helvetica", "bold");
                     doc.setFontSize(10);
@@ -1611,7 +1645,7 @@
                         head: [['No.', 'Jam', 'Kasir', 'Rincian Barang', 'Metode', 'Total']],
                         body: bodyTransaksi,
                         theme: 'grid',
-                        headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
+                        headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
                         bodyStyles: { fontSize: 8, textColor: [51, 65, 85] },
                         columnStyles: {
                             0: { cellWidth: 12, halign: 'center' },
